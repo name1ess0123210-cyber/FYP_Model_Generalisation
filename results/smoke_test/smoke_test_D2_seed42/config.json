@@ -1,0 +1,52 @@
+{
+  "experiment": "D2",
+  "architecture": "ResNet18 (kuangliu/pytorch-cifar)",
+  "dataset": "CIFAR-10",
+  "train_size": 45000,
+  "val_size": 5000,
+  "test_size": 10000,
+  "batch_size": 128,
+  "split_seed": 42,
+  "seed": 42,
+  "epochs": 1,
+  "learning_rate": 0.1,
+  "momentum": 0.9,
+  "weight_decay": 0.0,
+  "dropout": 0.5,
+  "dropout_location": "after_flatten_before_linear",
+  "mixup_alpha": 0.0,
+  "train_acc_definition": "online_augmented",
+  "optimizer": "SGD",
+  "validation_only": true,
+  "augmentation": {
+    "random_crop": 32,
+    "padding": 4,
+    "horizontal_flip_p": 0.5
+  },
+  "normalization_mean": [
+    0.4914,
+    0.4822,
+    0.4465
+  ],
+  "normalization_std": [
+    0.2023,
+    0.1994,
+    0.201
+  ],
+  "scheduler": "CosineAnnealingLR",
+  "smoke_test": true,
+  "torch_version": "2.3.0+cu121",
+  "torchvision_version": "0.18.0+cu121",
+  "python_version": "3.12.3",
+  "numpy_version": "1.26.4",
+  "cuda_version": "12.1",
+  "cudnn_version": 8902,
+  "gpu": "NVIDIA GeForce RTX 3080 Ti",
+  "cudnn_deterministic": true,
+  "cudnn_benchmark": false,
+  "source_sha256": {
+    "src/train.py": "a59aa58c2817c547edb4dc61f7b0e621419835ca2926aa8d2758b1aa69200eb0",
+    "src/dataset.py": "aab6a30b00d752b72f87de1f2d6ff143af85d7d4ebe65d9732b2896a0dadca2c",
+    "src/models/resnet.py": "745d614457ed3dc93ea186ca2b026132d9c7ed6b2e37d1b275e1361566e96856"
+  }
+}

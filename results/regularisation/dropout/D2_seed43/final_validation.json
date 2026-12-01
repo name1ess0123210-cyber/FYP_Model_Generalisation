@@ -1,0 +1,5 @@
+{
+  "best_epoch": 200,
+  "best_val_acc": 92.72,
+  "best_val_loss": 0.5761621370553562
+}

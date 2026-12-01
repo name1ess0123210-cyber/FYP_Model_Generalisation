@@ -104,7 +104,7 @@ def evaluate_run(name, loaders, device, n_bins, smoke, validation_only):
     state = torch.load(checkpoint, map_location='cpu', weights_only=False)
     if state['config'] != config:
         raise ValueError(f'{name}: checkpoint config differs from config.json')
-    if (name != f"{config['experiment']}_seed{config['seed']}" or config['smoke_test_B0_seed42']
+    if (name != f"{config['experiment']}_seed{config['seed']}" or config['smoke_test']
             or config['dataset'] != 'CIFAR-10' or config['split_seed'] != 42
             or config['architecture'] != 'ResNet18 (kuangliu/pytorch-cifar)'
             or config['epochs'] != 200 or config['batch_size'] != 128

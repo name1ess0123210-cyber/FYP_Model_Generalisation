@@ -1,0 +1,17 @@
+GPU: NVIDIA GeForce RTX 3080 Ti
+Files already downloaded and verified
+Number of training images: 50000
+Training samples: 45000
+Validation samples: 5000
+Files already downloaded and verified
+Test samples: 10000
+Training batches: 352
+Validation batches: 40
+Test batches: 79
+Experiment: smoke_test_W1_seed42 | device: cuda | epochs: 1
+Train/Val/Test: 45000/5000/10000
+Weight decay: 0.0001 | Dropout: 0.0 | MixUp alpha: 0.0
+/root/miniconda3/lib/python3.12/site-packages/torch/autograd/graph.py:744: UserWarning: Plan failed with a cudnnException: CUDNN_BACKEND_EXECUTION_PLAN_DESCRIPTOR: cudnnFinalize Descriptor Failed cudnn_status: CUDNN_STATUS_NOT_SUPPORTED (Triggered internally at ../aten/src/ATen/native/cudnn/Conv_v8.cpp:919.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+Epoch   1/1 | lr 0.10000 | train loss 3.6806, acc 10.35% | val loss 1294.7012, acc 10.94%
+SMOKE TEST PASSED. Results saved under /root/autodl-tmp/FYP_Model_Generalisation/results/smoke_test_W1_seed42.
