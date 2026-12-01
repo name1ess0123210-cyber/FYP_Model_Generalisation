@@ -1,0 +1,149 @@
+{
+  "experiment": "B0",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "n_bins": 15,
+  "metrics": [
+    {
+      "metric": "generalisation_gap_pp",
+      "n_seeds": 3,
+      "mean": 7.647777777777776,
+      "sample_sd": 0.33093022650524834
+    },
+    {
+      "metric": "train_accuracy_pct",
+      "n_seeds": 3,
+      "mean": 99.99777777777778,
+      "sample_sd": 0.0038490017945940046
+    },
+    {
+      "metric": "train_nll",
+      "n_seeds": 3,
+      "mean": 0.00013789722697691756,
+      "sample_sd": 0.00014371155252576663
+    },
+    {
+      "metric": "train_ece",
+      "n_seeds": 3,
+      "mean": 9.050203427276504e-05,
+      "sample_sd": 6.938302464362516e-05
+    },
+    {
+      "metric": "train_brier",
+      "n_seeds": 3,
+      "mean": 5.389854575852989e-05,
+      "sample_sd": 7.262842398940956e-05
+    },
+    {
+      "metric": "val_accuracy_pct",
+      "n_seeds": 3,
+      "mean": 93.10666666666667,
+      "sample_sd": 0.3330665599145741
+    },
+    {
+      "metric": "val_nll",
+      "n_seeds": 3,
+      "mean": 0.5429791245256929,
+      "sample_sd": 0.0023521687210731612
+    },
+    {
+      "metric": "val_ece",
+      "n_seeds": 3,
+      "mean": 0.055119336253897463,
+      "sample_sd": 0.0030544025317971175
+    },
+    {
+      "metric": "val_brier",
+      "n_seeds": 3,
+      "mean": 0.12414679161406693,
+      "sample_sd": 0.005852086121946142
+    },
+    {
+      "metric": "test_accuracy_pct",
+      "n_seeds": 3,
+      "mean": 92.35000000000001,
+      "sample_sd": 0.3278719262151031
+    },
+    {
+      "metric": "test_nll",
+      "n_seeds": 3,
+      "mean": 0.5681654134375835,
+      "sample_sd": 0.008111034350106714
+    },
+    {
+      "metric": "test_ece",
+      "n_seeds": 3,
+      "mean": 0.06197615896419084,
+      "sample_sd": 0.0029822491634929494
+    },
+    {
+      "metric": "test_brier",
+      "n_seeds": 3,
+      "mean": 0.1351209148544429,
+      "sample_sd": 0.0053325602407302474
+    },
+    {
+      "metric": "test_accuracy_pct_airplane",
+      "n_seeds": 3,
+      "mean": 94.2,
+      "sample_sd": 1.7088007490635089
+    },
+    {
+      "metric": "test_accuracy_pct_automobile",
+      "n_seeds": 3,
+      "mean": 96.66666666666667,
+      "sample_sd": 0.25166114784235816
+    },
+    {
+      "metric": "test_accuracy_pct_bird",
+      "n_seeds": 3,
+      "mean": 89.5,
+      "sample_sd": 0.7810249675906702
+    },
+    {
+      "metric": "test_accuracy_pct_cat",
+      "n_seeds": 3,
+      "mean": 84.13333333333333,
+      "sample_sd": 0.6506407098647699
+    },
+    {
+      "metric": "test_accuracy_pct_deer",
+      "n_seeds": 3,
+      "mean": 92.83333333333333,
+      "sample_sd": 0.6110100926607795
+    },
+    {
+      "metric": "test_accuracy_pct_dog",
+      "n_seeds": 3,
+      "mean": 87.26666666666667,
+      "sample_sd": 2.1779194965226205
+    },
+    {
+      "metric": "test_accuracy_pct_frog",
+      "n_seeds": 3,
+      "mean": 94.2,
+      "sample_sd": 0.45825756949558744
+    },
+    {
+      "metric": "test_accuracy_pct_horse",
+      "n_seeds": 3,
+      "mean": 94.10000000000001,
+      "sample_sd": 0.3605551275464001
+    },
+    {
+      "metric": "test_accuracy_pct_ship",
+      "n_seeds": 3,
+      "mean": 95.76666666666667,
+      "sample_sd": 0.6027713773341723
+    },
+    {
+      "metric": "test_accuracy_pct_truck",
+      "n_seeds": 3,
+      "mean": 94.83333333333333,
+      "sample_sd": 0.5507570547286146
+    }
+  ]
+}
