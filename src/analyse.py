@@ -13,13 +13,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--experiment', default='B0')
     parser.add_argument('--seeds', type=int, nargs='+', default=[42,43,44])
+    parser.add_argument('--results-dir', type=Path, default=ROOT/'results',
+                        help='Parent of run result folders; relative to project root')
     args=parser.parse_args()
+    results_dir = (ROOT / args.results_dir).resolve()
     if not re.fullmatch(r'[A-Za-z0-9_-]+',args.experiment) or len(set(args.seeds)) != len(args.seeds) or len(args.seeds)<3:
         parser.error('Use a valid experiment name and at least three distinct seeds')
     reports=[]
     for seed in args.seeds:
         name=f'{args.experiment}_seed{seed}'
-        r=json.loads((ROOT/'results'/name/'evaluation'/'metrics.json').read_text(encoding='utf-8'))
+        r=json.loads((results_dir/name/'evaluation'/'metrics.json').read_text(encoding='utf-8'))
         if r['run']!=name or r['config']['seed']!=seed:
             raise ValueError(f'Unexpected report: {name}')
         reports.append(r)
@@ -45,7 +48,7 @@ def main():
         if any(v is None for v in values):
             raise ValueError(f'Missing class or metric: {k}; check full test set')
         summary.append({'metric':k,'n_seeds':len(values),'mean':statistics.mean(values),'sample_sd':statistics.stdev(values)})
-    output=ROOT/'results'/f'{args.experiment}_evaluation_summary'
+    output=results_dir/f'{args.experiment}_evaluation_summary'
     output.mkdir(exist_ok=False)
     with (output/'per_seed.csv').open('w',newline='',encoding='utf-8') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

@@ -95,10 +95,11 @@ def plot_results(folder, split, metrics, bins):
     ax.legend(); fig.tight_layout(); fig.savefig(folder/f'{split}_reliability.png',dpi=160); plt.close(fig)
 
 
-def evaluate_run(name, loaders, device, n_bins, smoke, validation_only):
+def evaluate_run(name, loaders, device, n_bins, smoke, validation_only,
+                 results_dir, checkpoints_dir):
     from models.resnet import ResNet18
-    result = ROOT/'results'/name
-    checkpoint = ROOT/'checkpoints'/name/'best.pth'
+    result = results_dir / name
+    checkpoint = checkpoints_dir / name / 'best.pth'
     config = json.loads((result/'config.json').read_text(encoding='utf-8'))
     # Only load checkpoints from your own training runs: these contain Python RNG objects.
     state = torch.load(checkpoint, map_location='cpu', weights_only=False)
@@ -182,10 +183,16 @@ def main():
     parser.add_argument('--bins', type=int, default=15)
     parser.add_argument('--smoke-test', action='store_true')
     parser.add_argument('--validation-only', action='store_true')
+    parser.add_argument('--results-dir', type=Path, default=ROOT/'results',
+                        help='Parent of run result folders; relative to project root')
+    parser.add_argument('--checkpoints-dir', type=Path, default=ROOT/'checkpoints',
+                        help='Parent of run checkpoint folders; relative to project root')
     args=parser.parse_args()
     if args.workers < 0 or args.bins < 1 or any(not re.fullmatch(r'[A-Za-z0-9_-]+',r) for r in args.runs):
         parser.error('Invalid workers, bins or run names')
     os.chdir(ROOT)
+    results_dir = args.results_dir.resolve()
+    checkpoints_dir = args.checkpoints_dir.resolve()
     if args.device=='cuda' and not torch.cuda.is_available():
         raise RuntimeError('CUDA unavailable')
     device=torch.device(args.device)
@@ -194,7 +201,8 @@ def main():
     torch.backends.cudnn.benchmark=False
     loaders=make_loaders(128,args.workers,device)
     for name in args.runs:
-        evaluate_run(name,loaders,device,args.bins,args.smoke_test,args.validation_only)
+        evaluate_run(name,loaders,device,args.bins,args.smoke_test,args.validation_only,
+                     results_dir,checkpoints_dir)
 
 
 if __name__=='__main__':
