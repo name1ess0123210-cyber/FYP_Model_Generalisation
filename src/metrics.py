@@ -1,50 +1,650 @@
-"""Metrics for single-label multiclass classification (no training)."""
+"""
+用于单标签多分类任务（Single-label Multiclass Classification）的评估指标计算。
+
+本文件仅负责计算模型的评估指标，不涉及模型训练、
+反向传播、梯度计算或模型参数更新。
+"""
+
 import numpy as np
 
 
 def classification_metrics(logits, labels, n_bins=15):
-    """Return metrics, probabilities and equal-width top-label calibration bins.
-
-    Accuracy is in percent; ECE and Brier are unscaled. Brier sums squared
-    probability errors across classes, then averages across examples.
     """
+    根据模型输出的 logits 和真实标签计算分类性能及可靠性指标。
+
+    Parameters（输入参数）
+    ---------------------
+    logits:
+        模型输出的原始分数，即尚未经过 Softmax 的输出。
+        形状为 [N, C]。
+        N 表示样本数量，C 表示类别数量。
+
+        例如，对于 CIFAR-10 的 10000 个测试样本，
+        logits 的形状为 [10000, 10]。
+
+    labels:
+        每个样本对应的真实类别标签。
+        形状为 [N]，其中每个元素都是一个整数类别索引。
+
+    n_bins:
+        计算 ECE 时使用的置信度区间数量，默认为 15。
+        将 [0, 1] 划分为 15 个等宽区间。
+
+    Returns（返回值）
+    ----------------
+    metrics:
+        包含 Accuracy、NLL、ECE、Brier Score、
+        各类别准确率及混淆矩阵的字典。
+
+    probs:
+        对 logits 进行 Softmax 后得到的预测概率矩阵，
+        形状为 [N, C]。
+
+    bins:
+        每个置信度区间的统计信息，
+        可用于绘制 Reliability Diagram（可靠性图）。
+
+    注意：
+        Accuracy 使用百分数表示，例如 92.4。
+        ECE 和 Brier Score 保留原始数值，不乘以 100。
+        Brier Score 对所有类别的概率平方误差求和，
+        然后对所有样本取平均值。
+    """
+
+    # ==========================================================
+    # 1. 数据类型转换与输入合法性检查
+    # ==========================================================
+
+    # 将 logits 转换为 NumPy 数组，并统一使用 float64。
+    # float64 具有较高的浮点数计算精度，
+    # 有助于减少计算 Softmax、NLL 等指标时的数值误差。
     logits = np.asarray(logits, dtype=np.float64)
+
+    # 将真实标签转换为 NumPy 数组。
+    # 不强制指定数据类型，以便后续检查标签是否为整数。
     labels = np.asarray(labels)
+
+    # 检查输入数据的形状是否合法：
+    #
+    # logits.ndim != 2：
+    #     logits 必须是二维数组，形状为 [N, C]。
+    #
+    # not len(logits)：
+    #     logits 不能为空，即样本数量 N 不能为 0。
+    #
+    # labels.shape != (len(logits),)：
+    #     labels 必须是一维数组，并且标签数量必须等于样本数量。
+    #
+    # 如果任意条件不满足，则抛出异常，终止函数执行。
     if logits.ndim != 2 or not len(logits) or labels.shape != (len(logits),):
         raise ValueError("Expected nonempty logits [N,C] and labels [N]")
+
+    # 检查 labels 的数据类型是否属于整数类型。
+    # 因为真实标签表示类别索引，例如 CIFAR-10 中的 0~9，
+    # 所以不能使用浮点数或字符串作为类别索引。
     if not np.issubdtype(labels.dtype, np.integer):
         raise ValueError("Labels must be integer class indices")
+
+    # 获取样本数量 n 和类别数量 c。
+    #
+    # 例如：
+    # logits.shape = (10000, 10)
+    # 则 n = 10000，c = 10。
     n, c = logits.shape
+
+    # 进一步检查输入是否合法：
+    #
+    # n_bins < 1：
+    #     置信度区间数量必须至少为 1。
+    #
+    # not np.isfinite(logits).all()：
+    #     检查 logits 是否包含 NaN、正无穷或负无穷。
+    #
+    # np.any((labels < 0) | (labels >= c))：
+    #     检查是否存在超出合法范围的类别标签。
+    #     合法类别索引的范围为 [0, c-1]。
+    #
+    # 其中 | 表示 NumPy 数组的逐元素逻辑或运算。
     if n_bins < 1 or not np.isfinite(logits).all() or np.any((labels < 0) | (labels >= c)):
         raise ValueError("Invalid logits, labels or bin count")
-    # Stable log-softmax: do not clip small probabilities for NLL.
+
+    # ==========================================================
+    # 2. 使用数值稳定的 Log-Softmax 计算预测概率
+    # ==========================================================
+
+    # 对每个样本的所有 logits 减去该样本的最大 logit。
+    #
+    # axis=1：
+    #     沿着类别维度寻找最大值，即每行寻找一个最大值。
+    #
+    # keepdims=True：
+    #     保留原有维度，使最大值数组的形状为 [N, 1]，
+    #     从而能够通过 Broadcasting（广播机制）
+    #     与形状为 [N, C] 的 logits 进行减法运算。
+    #
+    # 例如：
+    # 原始 logits = [1001, 1002, 1003]
+    # shifted     = [-2, -1, 0]
+    #
+    # 这样处理不会改变 Softmax 的最终计算结果，
+    # 但可以避免直接计算 exp(1003) 导致数值溢出。
     shifted = logits - logits.max(axis=1, keepdims=True)
-    log_probs = shifted - np.log(np.exp(shifted).sum(axis=1, keepdims=True))
+
+    # 计算 Log-Softmax，即预测概率的自然对数。
+    #
+    # Softmax 的数学公式：
+    #
+    # p_i = exp(z_i) / sum(exp(z_j))
+    #
+    # 对其取自然对数：
+    #
+    # log(p_i) = z_i - log(sum(exp(z_j)))
+    #
+    # np.exp(shifted)：
+    #     对 shifted 中的每个元素计算指数函数。
+    #
+    # .sum(axis=1, keepdims=True)：
+    #     对每个样本的所有类别的指数值求和。
+    #
+    # np.log(...)：
+    #     对上述求和结果取自然对数。
+    #
+    # 直接计算 log_probs，可以避免先计算 Softmax，
+    # 再对极小的概率取对数时出现 log(0) 的问题。
+    #
+    # 同时不需要人为截断极小概率，
+    # 从而避免截断操作改变 NLL 的计算结果。
+    log_probs = shifted - np.log(
+        np.exp(shifted).sum(axis=1, keepdims=True)
+    )
+
+    # 对 Log-Softmax 的结果取指数，还原为实际预测概率。
+    #
+    # 因为 exp(log(p)) = p。
+    #
+    # probs 的形状为 [N, C]。
+    # 每行中的所有类别概率之和约等于 1。
     probs = np.exp(log_probs)
+
+    # ==========================================================
+    # 3. 获取预测类别、预测正确性和预测置信度
+    # ==========================================================
+
+    # 获取每个样本中预测概率最大的类别索引。
+    #
+    # argmax(axis=1)：
+    #     返回每行最大元素所在的位置，而不是最大元素本身。
+    #
+    # 例如：
+    # probs = [[0.1, 0.7, 0.2],
+    #          [0.8, 0.1, 0.1]]
+    #
+    # pred = [1, 0]
+    #
+    # pred 的形状为 [N]。
     pred = probs.argmax(axis=1)
+
+    # 将模型的预测类别与真实标签逐元素进行比较。
+    #
+    # 如果预测正确，则对应位置为 True。
+    # 如果预测错误，则对应位置为 False。
+    #
+    # 例如：
+    # pred    = [1, 0, 2]
+    # labels  = [1, 2, 2]
+    # correct = [True, False, True]
+    #
+    # 在 NumPy 的数值计算中：
+    # True 可以视为 1，False 可以视为 0。
+    #
+    # 因此 correct.mean() 就是模型的整体准确率。
     correct = pred == labels
+
+    # 获取每个样本的最大预测概率，
+    # 将其作为模型对该样本预测结果的置信度。
+    #
+    # 例如：
+    # probs      = [[0.1, 0.7, 0.2],
+    #               [0.8, 0.1, 0.1]]
+    # confidence = [0.7, 0.8]
+    #
+    # 注意：
+    # 这里的置信度是模型对其预测类别给出的概率，
+    # 而不一定是真实类别所对应的概率。
+    #
+    # confidence 的形状为 [N]。
     confidence = probs.max(axis=1)
+
+    # ==========================================================
+    # 4. 将真实标签转换为 One-hot Encoding（独热编码）
+    # ==========================================================
+
+    # np.eye(c) 创建一个形状为 [C, C] 的单位矩阵。
+    # 单位矩阵的主对角线为 1，其余元素为 0。
+    #
+    # 例如，当 c=3 时：
+    #
+    # np.eye(3) =
+    # [[1, 0, 0],
+    #  [0, 1, 0],
+    #  [0, 0, 1]]
+    #
+    # 使用 labels 作为行索引，从单位矩阵中提取对应的行。
+    #
+    # 例如：
+    # labels = [2, 0, 1]
+    #
+    # one_hot =
+    # [[0, 0, 1],
+    #  [1, 0, 0],
+    #  [0, 1, 0]]
+    #
+    # one_hot 的形状为 [N, C]，
+    # 与 probs 的形状相同，方便后续计算 Brier Score。
     one_hot = np.eye(c)[labels]
+
+    # ==========================================================
+    # 5. 计算 Confusion Matrix（混淆矩阵）
+    # ==========================================================
+
+    # 创建一个形状为 [C, C] 的全零整数矩阵。
+    #
+    # 行索引表示真实类别（Ground Truth）。
+    # 列索引表示预测类别（Prediction）。
+    #
+    # confusion[i, j] 表示：
+    # 真实类别为 i，但被模型预测为类别 j 的样本数量。
     confusion = np.zeros((c, c), dtype=np.int64)
+
+    # 遍历所有样本，根据真实类别和预测类别，
+    # 将混淆矩阵中对应位置的计数加 1。
+    #
+    # np.add.at() 可以理解为下面这段循环的 NumPy 实现：
+    #
+    # for i in range(n):
+    #     confusion[labels[i], pred[i]] += 1
+    #
+    # 使用 np.add.at() 可以保证当多个样本对应同一个位置时，
+    # 每一次累加操作都能被正确执行。
     np.add.at(confusion, (labels, pred), 1)
+
+    # 对混淆矩阵的每一行求和，
+    # 得到每个真实类别所包含的样本总数。
+    #
+    # 例如：
+    # confusion =
+    # [[90, 5, 5],
+    #  [10, 85, 5],
+    #  [8, 2, 90]]
+    #
+    # counts = [100, 100, 100]
+    #
+    # counts[i] 表示真实类别为 i 的样本数量。
     counts = confusion.sum(axis=1)
-    per_class = [float(100 * confusion[i, i] / counts[i]) if counts[i] else None
-                 for i in range(c)]
-    # Bins [0,1/B), ..., [(B-1)/B,1], so confidence=1 is included.
-    ids = np.minimum((confidence * n_bins).astype(int), n_bins - 1)
+
+    # ==========================================================
+    # 6. 计算 Per-class Accuracy（各类别准确率）
+    # ==========================================================
+
+    # 混淆矩阵的主对角线 confusion[i, i]
+    # 表示真实类别为 i 且预测类别也为 i 的样本数量，
+    # 即该类别被正确分类的样本数量。
+    #
+    # 各类别准确率的计算公式：
+    #
+    # Accuracy_i = 正确预测为类别 i 的样本数量
+    #              / 真实类别 i 的样本总数 × 100
+    #
+    # 这里实际上计算的是每个类别的 Recall（召回率），
+    # 在本项目中将其称为 Per-class Accuracy。
+    #
+    # 如果某个类别不存在任何真实样本，
+    # 即 counts[i] == 0，则返回 None，避免除以 0。
+    #
+    # 使用列表推导式依次计算所有类别的准确率。
+    per_class = [
+        float(100 * confusion[i, i] / counts[i]) if counts[i] else None
+        for i in range(c)
+    ]
+
+    # ==========================================================
+    # 7. 将样本按照预测置信度划分到不同区间（Bins）
+    # ==========================================================
+
+    # 为了计算 ECE（Expected Calibration Error），
+    # 将置信度范围 [0, 1] 划分为 n_bins 个等宽区间。
+    #
+    # 假设 n_bins = 5，则区间分别为：
+    #
+    # Bin 0: [0.0, 0.2)
+    # Bin 1: [0.2, 0.4)
+    # Bin 2: [0.4, 0.6)
+    # Bin 3: [0.6, 0.8)
+    # Bin 4: [0.8, 1.0]
+    #
+    # confidence * n_bins：
+    #     将置信度从 [0, 1] 映射到 [0, n_bins]。
+    #
+    # .astype(int)：
+    #     将浮点数转换为整数。
+    #     由于置信度为非负数，这里等价于向下取整。
+    #
+    # 例如，当 n_bins = 5 时：
+    #
+    # confidence = 0.75
+    # 0.75 * 5 = 3.75
+    # 转换为整数后得到 3，即属于 Bin 3。
+    #
+    # np.minimum(..., n_bins - 1)：
+    #     防止置信度恰好等于 1 时产生越界索引。
+    #
+    # 例如：
+    # 1.0 * 5 = 5，但合法的区间索引只有 0~4。
+    # 因此将其限制为 4。
+    #
+    # ids 的形状为 [N]。
+    # ids[i] 表示第 i 个样本所属的置信度区间编号。
+    ids = np.minimum(
+        (confidence * n_bins).astype(int),
+        n_bins - 1
+    )
+
+    # 创建一个空列表，用于保存每个置信度区间的统计信息。
+    #
+    # 后续可以利用这些数据绘制：
+    # 1. Reliability Diagram（可靠性图）
+    # 2. Confidence Distribution（置信度分布图）
     bins = []
+
+    # 初始化 ECE 为 0。
+    # 后续遍历所有置信度区间，累加每个区间的校准误差。
     ece = 0.0
+
+    # ==========================================================
+    # 8. 统计每个置信度区间，并计算 ECE
+    # ==========================================================
+
+    # 遍历所有置信度区间。
+    # 默认情况下，i 的取值范围为 0~14。
     for i in range(n_bins):
+
+        # 创建一个布尔掩码（Boolean Mask），
+        # 用于筛选属于当前置信度区间的样本。
+        #
+        # 例如：
+        # ids  = [0, 2, 1, 2, 3]
+        # i    = 2
+        # mask = [False, True, False, True, False]
+        #
+        # mask 中 True 的位置代表属于当前区间的样本。
         mask = ids == i
+
+        # 统计当前置信度区间中的样本数量。
+        #
+        # 因为 True = 1，False = 0，
+        # 所以对布尔数组求和即可得到 True 的数量。
         count = int(mask.sum())
+
+        # 计算当前置信度区间内样本的实际准确率。
+        #
+        # correct[mask]：
+        #     使用布尔索引，提取当前区间内所有样本的预测正确性。
+        #
+        # .mean()：
+        #     计算这些样本中预测正确的比例。
+        #
+        # 例如，某个区间内有 100 个样本，
+        # 其中 80 个样本预测正确，则 acc = 0.8。
+        #
+        # 注意：这里使用 [0, 1] 范围内的小数，
+        # 而不是百分数，因为置信度同样位于 [0, 1]。
+        #
+        # 如果当前区间没有样本，则返回 None。
         acc = float(correct[mask].mean()) if count else None
+
+        # 计算当前置信度区间内所有样本的平均预测置信度。
+        #
+        # 例如，某个区间内有三个样本，
+        # 其预测置信度分别为 0.81、0.85、0.89，
+        # 则该区间的平均置信度为 0.85。
+        #
+        # 如果当前区间没有样本，则返回 None。
         conf = float(confidence[mask].mean()) if count else None
+
+        # 如果当前置信度区间包含样本，
+        # 则计算该区间对整体 ECE 的贡献。
+        #
+        # ECE 的数学公式：
+        #
+        # ECE = sum(
+        #     (|B_i| / N) * |acc(B_i) - conf(B_i)|
+        # )
+        #
+        # 其中：
+        # |B_i|     = 当前区间的样本数量
+        # N         = 总样本数量
+        # acc(B_i)  = 当前区间的实际准确率
+        # conf(B_i) = 当前区间的平均预测置信度
+        #
+        # count / n：
+        #     当前区间的样本数量占总样本数量的比例，
+        #     即当前区间在 ECE 计算中的权重。
+        #
+        # abs(acc - conf)：
+        #     当前区间实际准确率与平均置信度之间的绝对差值，
+        #     即当前区间的校准误差。
+        #
+        # 例如：
+        # 总样本数 = 10000
+        # 当前区间样本数 = 2000
+        # 当前区间准确率 = 0.80
+        # 当前区间平均置信度 = 0.90
+        #
+        # 当前区间对 ECE 的贡献为：
+        # (2000 / 10000) * |0.80 - 0.90| = 0.02
+        #
+        # ECE 越小，通常表示模型的置信度与实际准确率越一致。
         if count:
             ece += count / n * abs(acc - conf)
-        bins.append(dict(lower=i/n_bins, upper=(i+1)/n_bins, count=count,
-                         accuracy=acc, confidence=conf))
-    metrics = dict(n_samples=n, accuracy_pct=float(100 * correct.mean()),
-                   nll=float(-log_probs[np.arange(n), labels].mean()),
-                   ece=float(ece), brier=float(((probs-one_hot)**2).sum(axis=1).mean()),
-                   per_class_accuracy_pct=per_class, confusion_matrix=confusion.tolist())
+
+        # 将当前置信度区间的统计信息保存为字典，
+        # 并追加到 bins 列表中。
+        #
+        # lower:
+        #     当前区间的置信度下界。
+        #
+        # upper:
+        #     当前区间的置信度上界。
+        #
+        # count:
+        #     当前区间的样本数量。
+        #
+        # accuracy:
+        #     当前区间的实际准确率。
+        #
+        # confidence:
+        #     当前区间的平均预测置信度。
+        #
+        # 即使当前区间没有样本，也会保存该区间的信息，
+        # 以便后续分析和绘图时保留完整的区间结构。
+        bins.append(dict(
+            lower=i / n_bins,
+            upper=(i + 1) / n_bins,
+            count=count,
+            accuracy=acc,
+            confidence=conf
+        ))
+
+    # ==========================================================
+    # 9. 计算并汇总所有评估指标
+    # ==========================================================
+
+    metrics = dict(
+
+        # ------------------------------------------------------
+        # 9.1 Number of Samples（样本总数）
+        # ------------------------------------------------------
+
+        # 记录参与本次评估的样本数量。
+        n_samples=n,
+
+        # ------------------------------------------------------
+        # 9.2 Accuracy（分类准确率）
+        # ------------------------------------------------------
+
+        # correct.mean() 计算所有样本中预测正确的比例。
+        #
+        # 数学公式：
+        #
+        # Accuracy = 正确分类的样本数量 / 总样本数量
+        #
+        # 乘以 100，将准确率转换为百分数。
+        #
+        # 例如：
+        # 9240 / 10000 * 100 = 92.4
+        #
+        # 表示模型的分类准确率为 92.4%。
+        accuracy_pct=float(100 * correct.mean()),
+
+        # ------------------------------------------------------
+        # 9.3 NLL（Negative Log-Likelihood，负对数似然）
+        # ------------------------------------------------------
+
+        # NLL 用于衡量模型给真实类别分配的概率是否足够高。
+        #
+        # 数学公式：
+        #
+        # NLL = -(1/N) * sum(log(p_i,y_i))
+        #
+        # 其中：
+        # N       = 样本总数
+        # y_i     = 第 i 个样本的真实类别
+        # p_i,y_i = 模型为该样本真实类别分配的预测概率
+        #
+        # np.arange(n)：
+        #     生成样本索引 [0, 1, ..., n-1]。
+        #
+        # log_probs[np.arange(n), labels]：
+        #     从每个样本的预测对数概率中，
+        #     提取其真实类别对应的对数概率。
+        #
+        # 例如：
+        # probs =
+        # [[0.1, 0.7, 0.2],
+        #  [0.8, 0.1, 0.1]]
+        #
+        # labels = [1, 2]
+        #
+        # 提取出的真实类别概率为 [0.7, 0.1]。
+        #
+        # NLL = -(log(0.7) + log(0.1)) / 2
+        #
+        # NLL 越小越好。
+        # 当模型非常自信地给真实类别分配极低概率时，
+        # NLL 会对该预测施加很大的惩罚。
+        nll=float(-log_probs[np.arange(n), labels].mean()),
+
+        # ------------------------------------------------------
+        # 9.4 ECE（Expected Calibration Error，期望校准误差）
+        # ------------------------------------------------------
+
+        # 保存前面通过遍历置信度区间计算得到的 ECE。
+        #
+        # ECE 衡量模型的预测置信度与实际准确率之间的差距。
+        #
+        # 例如，对于一批置信度约为 90% 的预测，
+        # 理想情况下，其中约 90% 的预测应该是正确的。
+        #
+        # ECE 的取值范围为 [0, 1]，越小越好。
+        #
+        # ECE = 0 表示当前分箱方式下的经验校准误差为 0，
+        # 但不代表模型在任何分布或任何细粒度条件下
+        # 都具有完美的校准性能。
+        ece=float(ece),
+
+        # ------------------------------------------------------
+        # 9.5 Brier Score（布里尔分数）
+        # ------------------------------------------------------
+
+        # Brier Score 衡量模型预测的完整概率分布
+        # 与真实标签对应的 One-hot 概率分布之间的差异。
+        #
+        # 本项目采用的多分类 Brier Score 数学公式：
+        #
+        # Brier = (1/N) * sum_i(sum_j((p_ij - y_ij)^2))
+        #
+        # 其中：
+        # N    = 样本数量
+        # C    = 类别数量
+        # p_ij = 第 i 个样本属于类别 j 的预测概率
+        # y_ij = 第 i 个样本的真实 One-hot 标签
+        #
+        # probs - one_hot：
+        #     计算每个样本在每个类别上的预测概率误差。
+        #
+        # **2：
+        #     对所有概率误差逐元素平方。
+        #
+        # .sum(axis=1)：
+        #     对每个样本的所有类别的平方误差求和。
+        #
+        # .mean()：
+        #     对所有样本的平方误差之和取平均值。
+        #
+        # 例如：
+        # 模型预测概率 = [0.1, 0.7, 0.2]
+        # 真实 One-hot = [0.0, 1.0, 0.0]
+        #
+        # 该样本的 Brier Score 为：
+        #
+        # (0.1 - 0)^2 + (0.7 - 1)^2 + (0.2 - 0)^2
+        # = 0.01 + 0.09 + 0.04
+        # = 0.14
+        #
+        # Brier Score 越小越好。
+        #
+        # 注意：本项目采用对类别求和的定义，
+        # 而不是对类别取平均值的定义。
+        # 因此这里不会额外除以类别数量 C。
+        #
+        # 按照当前定义，其理论取值范围为 [0, 2]。
+        brier=float(((probs - one_hot) ** 2).sum(axis=1).mean()),
+
+        # ------------------------------------------------------
+        # 9.6 Per-class Accuracy（各类别准确率）
+        # ------------------------------------------------------
+
+        # 保存前面根据混淆矩阵计算出的各类别准确率。
+        #
+        # 对于 CIFAR-10，该列表包含 10 个元素。
+        # 每个元素对应一个类别的准确率（百分数）。
+        per_class_accuracy_pct=per_class,
+
+        # ------------------------------------------------------
+        # 9.7 Confusion Matrix（混淆矩阵）
+        # ------------------------------------------------------
+
+        # 将 NumPy 二维数组转换为 Python 的嵌套列表。
+        #
+        # 这样可以方便后续使用 json.dump() 等方法
+        # 将混淆矩阵保存到 JSON 文件中。
+        confusion_matrix=confusion.tolist()
+    )
+
+    # ==========================================================
+    # 10. 返回评估结果
+    # ==========================================================
+
+    # metrics：
+    #     包含本次评估的所有数值指标，
+    #     可用于生成实验结果表格、保存 JSON 文件，
+    #     或汇总多个随机种子的实验结果。
+    #
+    # probs：
+    #     所有样本的完整预测概率矩阵，
+    #     可用于进一步的概率分析。
+    #
+    # bins：
+    #     各置信度区间的统计结果，
+    #     可用于绘制可靠性图和置信度分布图。
     return metrics, probs, bins

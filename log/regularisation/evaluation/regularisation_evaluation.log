@@ -1,0 +1,104 @@
+nohup: ignoring input
+========== Dropout ==========
+Files already downloaded and verified
+Number of training images: 50000
+Training samples: 45000
+Validation samples: 5000
+Files already downloaded and verified
+Test samples: 10000
+Training batches: 352
+Validation batches: 40
+Test batches: 79
+D1_seed42 train: n=45000 acc=99.9978% NLL=0.000121 ECE=0.000105 Brier=0.000042
+D1_seed42 val: n=5000 acc=93.3000% NLL=0.542491 ECE=0.053108 Brier=0.120942
+D1_seed42 test: n=10000 acc=92.1900% NLL=0.594956 ECE=0.064089 Brier=0.139392
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/dropout/D1_seed42/evaluation
+D1_seed43 train: n=45000 acc=100.0000% NLL=0.000021 ECE=0.000020 Brier=0.000002
+D1_seed43 val: n=5000 acc=93.1600% NLL=0.563765 ECE=0.056057 Brier=0.123478
+D1_seed43 test: n=10000 acc=92.7200% NLL=0.572904 ECE=0.061024 Brier=0.128462
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/dropout/D1_seed43/evaluation
+D1_seed44 train: n=45000 acc=100.0000% NLL=0.000034 ECE=0.000032 Brier=0.000007
+D1_seed44 val: n=5000 acc=93.3800% NLL=0.512220 ECE=0.053813 Brier=0.117731
+D1_seed44 test: n=10000 acc=92.7300% NLL=0.546655 ECE=0.058951 Brier=0.128658
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/dropout/D1_seed44/evaluation
+D2_seed42 train: n=45000 acc=100.0000% NLL=0.000040 ECE=0.000037 Brier=0.000010
+D2_seed42 val: n=5000 acc=93.4800% NLL=0.533680 ECE=0.053331 Brier=0.117995
+D2_seed42 test: n=10000 acc=92.5700% NLL=0.591823 ECE=0.060026 Brier=0.132556
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/dropout/D2_seed42/evaluation
+D2_seed43 train: n=45000 acc=100.0000% NLL=0.000020 ECE=0.000019 Brier=0.000002
+D2_seed43 val: n=5000 acc=92.7200% NLL=0.576162 ECE=0.059432 Brier=0.131735
+D2_seed43 test: n=10000 acc=92.0500% NLL=0.621363 ECE=0.065199 Brier=0.142297
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/dropout/D2_seed43/evaluation
+D2_seed44 train: n=45000 acc=100.0000% NLL=0.000017 ECE=0.000016 Brier=0.000001
+D2_seed44 val: n=5000 acc=93.1800% NLL=0.539416 ECE=0.053879 Brier=0.122258
+D2_seed44 test: n=10000 acc=92.0800% NLL=0.600097 ECE=0.064961 Brier=0.140571
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/dropout/D2_seed44/evaluation
+========== Weight Decay ==========
+Files already downloaded and verified
+Number of training images: 50000
+Training samples: 45000
+Validation samples: 5000
+Files already downloaded and verified
+Test samples: 10000
+Training batches: 352
+Validation batches: 40
+Test batches: 79
+W1_seed42 train: n=45000 acc=99.9978% NLL=0.000232 ECE=0.000139 Brier=0.000044
+W1_seed42 val: n=5000 acc=95.1200% NLL=0.226082 ECE=0.032395 Brier=0.084104
+W1_seed42 test: n=10000 acc=94.4600% NLL=0.244783 ECE=0.034142 Brier=0.091167
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/weight_decay/W1_seed42/evaluation
+W1_seed43 train: n=45000 acc=100.0000% NLL=0.000153 ECE=0.000153 Brier=0.000001
+W1_seed43 val: n=5000 acc=94.8200% NLL=0.241283 ECE=0.032746 Brier=0.087750
+W1_seed43 test: n=10000 acc=94.2100% NLL=0.248283 ECE=0.036985 Brier=0.094240
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/weight_decay/W1_seed43/evaluation
+W1_seed44 train: n=45000 acc=100.0000% NLL=0.000131 ECE=0.000130 Brier=0.000001
+W1_seed44 val: n=5000 acc=95.2800% NLL=0.220731 ECE=0.031584 Brier=0.081114
+W1_seed44 test: n=10000 acc=94.4100% NLL=0.245381 ECE=0.035091 Brier=0.091552
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/weight_decay/W1_seed44/evaluation
+W2_seed42 train: n=45000 acc=99.9889% NLL=0.001478 ECE=0.001297 Brier=0.000192
+W2_seed42 val: n=5000 acc=95.7600% NLL=0.175830 ECE=0.023160 Brier=0.070872
+W2_seed42 test: n=10000 acc=94.7300% NLL=0.204517 ECE=0.029201 Brier=0.084064
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/weight_decay/W2_seed42/evaluation
+W2_seed43 train: n=45000 acc=100.0000% NLL=0.001024 ECE=0.001020 Brier=0.000011
+W2_seed43 val: n=5000 acc=95.5600% NLL=0.171107 ECE=0.023417 Brier=0.073180
+W2_seed43 test: n=10000 acc=94.9900% NLL=0.182704 ECE=0.027677 Brier=0.079160
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/weight_decay/W2_seed43/evaluation
+W2_seed44 train: n=45000 acc=100.0000% NLL=0.000865 ECE=0.000862 Brier=0.000011
+W2_seed44 val: n=5000 acc=95.7200% NLL=0.166400 ECE=0.024565 Brier=0.070543
+W2_seed44 test: n=10000 acc=95.3100% NLL=0.188597 ECE=0.027660 Brier=0.077617
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/weight_decay/W2_seed44/evaluation
+========== MixUp ==========
+Files already downloaded and verified
+Number of training images: 50000
+Training samples: 45000
+Validation samples: 5000
+Files already downloaded and verified
+Test samples: 10000
+Training batches: 352
+Validation batches: 40
+Test batches: 79
+M1_seed42 train: n=45000 acc=100.0000% NLL=0.022904 ECE=0.022580 Brier=0.000770
+M1_seed42 val: n=5000 acc=94.1000% NLL=0.233372 ECE=0.017269 Brier=0.096644
+M1_seed42 test: n=10000 acc=93.6800% NLL=0.234422 ECE=0.020982 Brier=0.098670
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/mixup/M1_seed42/evaluation
+M1_seed43 train: n=45000 acc=99.9978% NLL=0.037793 ECE=0.036921 Brier=0.001985
+M1_seed43 val: n=5000 acc=93.9000% NLL=0.241231 ECE=0.026441 Brier=0.097465
+M1_seed43 test: n=10000 acc=93.0000% NLL=0.261016 ECE=0.031872 Brier=0.107838
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/mixup/M1_seed43/evaluation
+M1_seed44 train: n=45000 acc=100.0000% NLL=0.009882 ECE=0.009818 Brier=0.000156
+M1_seed44 val: n=5000 acc=94.5800% NLL=0.218205 ECE=0.021964 Brier=0.091012
+M1_seed44 test: n=10000 acc=94.2100% NLL=0.216915 ECE=0.022590 Brier=0.092312
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/mixup/M1_seed44/evaluation
+M2_seed42 train: n=45000 acc=99.9844% NLL=0.113839 ECE=0.106708 Brier=0.015236
+M2_seed42 val: n=5000 acc=94.6800% NLL=0.266898 ECE=0.089200 Brier=0.093653
+M2_seed42 test: n=10000 acc=94.4000% NLL=0.267260 ECE=0.087614 Brier=0.094615
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/mixup/M2_seed42/evaluation
+M2_seed43 train: n=45000 acc=99.9933% NLL=0.102077 ECE=0.096394 Brier=0.012488
+M2_seed43 val: n=5000 acc=95.0400% NLL=0.244423 ECE=0.081914 Brier=0.086674
+M2_seed43 test: n=10000 acc=94.7600% NLL=0.252789 ECE=0.080619 Brier=0.088461
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/mixup/M2_seed43/evaluation
+M2_seed44 train: n=45000 acc=99.9822% NLL=0.171457 ECE=0.156065 Brier=0.032546
+M2_seed44 val: n=5000 acc=94.9800% NLL=0.305682 ECE=0.136802 Brier=0.105901
+M2_seed44 test: n=10000 acc=94.8300% NLL=0.305973 ECE=0.136404 Brier=0.105135
+Saved /root/autodl-tmp/FYP_Model_Generalisation/results/regularisation/mixup/M2_seed44/evaluation
+ALL REGULARISATION EVALUATIONS COMPLETED
